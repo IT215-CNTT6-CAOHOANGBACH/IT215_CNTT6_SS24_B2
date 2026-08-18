@@ -1,0 +1,78 @@
+1. KỊCH BẢN 1 - CHẶN QUYỀN DRIVER
+
+Mục tiêu:
+Xác nhận DRIVER không có quyền gán đơn hàng. API này chỉ cho phép DISPATCHER.
+
+Request:
+POST /api/v1/orders/assign HTTP/1.1
+Host: 127.0.0.1:8000
+Content-Type: application/json
+X-Role-Identity: DRIVER
+
+Kết quả mong đợi:
+- Middleware chặn request trước khi vào endpoint.
+- HTTP Status: 403 Forbidden.
+- Nội dung JSON:
+  {"status":"Rejected","reason":"Unauthorized action for this role"}
+
+Kết quả nhận được:
+HTTP/1.1 403 Forbidden
+Content-Type: application/json
+
+{"status":"Rejected","reason":"Unauthorized action for this role"}
+
+Kết luận: ĐẠT. DRIVER không thể tự gán đơn hàng.
+
+
+2. KỊCH BẢN 2 - DUYỆT QUYỀN DISPATCHER
+
+Mục tiêu:
+Xác nhận DISPATCHER được phép gọi API gán đơn hàng.
+
+Request:
+POST /api/v1/orders/assign HTTP/1.1
+Host: 127.0.0.1:8000
+Content-Type: application/json
+X-Role-Identity: DISPATCHER
+
+Kết quả mong đợi:
+- Middleware cho phép request đi tiếp đến endpoint.
+- HTTP Status: 200 OK.
+
+Kết quả nhận được:
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"message":"Order assigned successfully"}
+
+Kết luận: ĐẠT. DISPATCHER có quyền gán đơn hàng.
+
+
+3. KỊCH BẢN 3 - CORS VỚI ORIGIN KHÔNG HỢP LỆ
+
+Mục tiêu:
+Xác nhận website của đối thủ không được trình duyệt cấp quyền đọc phản hồi API.
+
+Request:
+GET /api/v1/orders/track HTTP/1.1
+Host: 127.0.0.1:8000
+Origin: https://evil-competitor.com
+X-Role-Identity: DRIVER
+
+Kết quả mong đợi:
+- Hệ thống không trả về header Access-Control-Allow-Origin cho
+  https://evil-competitor.com.
+- Chỉ hai origin trong whitelist là https://driver.flashmove.io và
+  https://hub.flashmove.io mới nhận được header CORS hợp lệ.
+
+Kết quả nhận được:
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"message":"Order tracking information retrieved"}
+
+Kiểm tra header phản hồi:
+- Không có header: Access-Control-Allow-Origin
+
+Kết luận: ĐẠT. https://evil-competitor.com không thuộc CORS whitelist nên
+trình duyệt sẽ không cho JavaScript tại domain này đọc nội dung phản hồi.
